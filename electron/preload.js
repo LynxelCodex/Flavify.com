@@ -1,0 +1,10 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('flavifyDesktop', {
+  isDesktop: true,
+  toggleOverlay: () => ipcRenderer.invoke('flavify:toggle-overlay'),
+  sendLyricFrame: (payload) => ipcRenderer.send('flavify:lyric-frame', payload),
+  onLyricFrame: (cb) => ipcRenderer.on('flavify:lyric-frame', (_e, data) => cb(data)),
+  onDragMode: (cb) => ipcRenderer.on('flavify:drag-mode', (_e, movable) => cb(movable)),
+  onControl: (cb) => ipcRenderer.on('flavify:control', (_e, action) => cb(action))
+});

@@ -47,6 +47,7 @@
       hudOpen: false,
       hudLocked: false,
       pipWin: null,
+      desktopOverlayOpen: false,
       activeLyricIdx: -1,
       lyricCandidates: [],
       lyricCandIdx: 0,
@@ -157,7 +158,7 @@
       if (state.speed !== 1 && ytP.setPlaybackRate) setTimeout(() => { try { ytP.setPlaybackRate(state.speed); } catch (e) {} }, 350);
       updPlay();
       setupMediaSession();
-      if (document.getElementById('view-lyrics').classList.contains('active') || state.hudOpen || state.pipWin) loadLyricsForCurrent();
+      if (document.getElementById('view-lyrics').classList.contains('active') || state.hudOpen || state.pipWin || state.desktopOverlayOpen) loadLyricsForCurrent();
     }
 
     function updateTrackUI(i) {
@@ -1108,7 +1109,7 @@
     }
 
     function syncLyricsHighlight(curSec) {
-      const hasDisplay = document.getElementById('view-lyrics').classList.contains('active') || state.hudOpen || state.pipWin;
+      const hasDisplay = document.getElementById('view-lyrics').classList.contains('active') || state.hudOpen || state.pipWin || state.desktopOverlayOpen;
       if (!hasDisplay) return;
       const s = songs[state.idx];
       if (s) {
@@ -1188,6 +1189,28 @@
         pDoc.documentElement.style.setProperty('--sz', Math.min(34, state.lyr3d.size || 24) + 'px');
         if (pNxt) pNxt.style.display = state.lyr3d.showNext === false ? 'none' : '';
       }
+
+      // 4. Stream to Electron Transparent PC Game Overlay
+      if (window.flavifyDesktop && state.desktopOverlayOpen) {
+        const acc = getComputedStyle(document.documentElement).getPropertyValue('--dyn-accent').trim() || '#e63946';
+        const acc2 = getComputedStyle(document.documentElement).getPropertyValue('--dyn-accent2').trim() || '#ff6b6b';
+        window.flavifyDesktop.sendLyricFrame({
+          track: s ? `${s.title} — ${s.artist}` : 'Flavify',
+          text: curLine ? curLine.text : '♪ …',
+          nextText: nextLine ? nextLine.text : '',
+          prog,
+          anim: state.lyricsAnim,
+          font: state.lyricsFont,
+          tiltX: state.lyr3d.tiltX,
+          tiltY: state.lyr3d.tiltY,
+          tiltZ: state.lyr3d.tiltZ,
+          size: state.lyr3d.size,
+          depth3d: state.lyr3d.depth3d !== false,
+          showNext: state.lyr3d.showNext !== false,
+          accent: acc,
+          accent2: acc2
+        });
+      }
     }
 
     function applyLyricsStyle() {
@@ -1207,6 +1230,13 @@
     }
 
     async function openPipLyrics() {
+      if (window.flavifyDesktop) {
+        const isOpen = await window.flavifyDesktop.toggleOverlay();
+        state.desktopOverlayOpen = !!isOpen;
+        if (state.desktopOverlayOpen && state.idx >= 0 && state.lyricsTrackVid !== songs[state.idx]?.vid) loadLyricsForCurrent();
+        showToast(state.desktopOverlayOpen ? 'PC Game 3D Overlay ON (Ctrl+Shift+K to move, Ctrl+Shift+L to hide)' : 'PC Game Overlay hidden');
+        return;
+      }
       if (!('documentPictureInPicture' in window)) {
         toggleLyricsHud(true);
         showToast('Always-on-top PiP requires Chrome/Edge desktop — opened Floating HUD instead!');
@@ -2352,5 +2382,19 @@ store.set('flavify_search_proxy', val);
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+if (window.flavifyDesktop) {
+  window.flavifyDesktop.onControl(action => {
+    if (action === 'playpause') playPause();
+    else if (action === 'next') nextTrack();
+    else if (action === 'prev') prevTrack();
+    else if (action === 'overlay-opened') {
+      state.desktopOverlayOpen = true;
+      if (state.idx >= 0 && state.lyricsTrackVid !== songs[state.idx]?.vid) loadLyricsForCurrent();
+    } else if (action === 'overlay-closed') {
+      state.desktopOverlayOpen = false;
+    }
   });
 }

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flavify 3D Game Overlay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --dyn-accent: #e63946;
+      --dyn-accent2: #ff6b6b;
+      --tx: 14deg;
+      --ty: -12deg;
+      --tz: 0deg;
+      --sz: 28px;
+    }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: transparent !important;
+      font-family: 'Segoe UI', Inter, -apple-system, sans-serif;
+      user-select: none;
+    }
+    body {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 12px 20px;
+      border-radius: 16px;
+      transition: background 0.2s ease, outline 0.2s ease;
+    }
+    body.movable {
+      background: rgba(10, 10, 18, 0.55) !important;
+      outline: 2px dashed rgba(255, 255, 255, 0.45);
+      -webkit-app-region: drag;
+    }
+    .drag-hint {
+      display: none; position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+      font-size: 11px; font-weight: 700; color: #fff; background: rgba(0,0,0,0.7);
+      padding: 3px 10px; border-radius: 99px; letter-spacing: 0.4px;
+    }
+    body.movable .drag-hint { display: block; }
+
+    .stage {
+      perspective: 760px;
+      transform-style: preserve-3d;
+      width: 100%;
+      text-align: center;
+    }
+    .tilt {
+      transform: rotateX(var(--tx)) rotateY(var(--ty)) rotateZ(var(--tz));
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease;
+      display: flex; flex-direction: column; gap: 6px; align-items: center;
+    }
+    .active-line {
+      font-size: var(--sz);
+      font-weight: 800;
+      line-height: 1.28;
+      color: #fff;
+      text-shadow:
+        0 2px 0 rgba(0,0,0,0.8),
+        0 4px 12px rgba(0,0,0,0.92),
+        0 0 26px color-mix(in srgb, var(--dyn-accent) 75%, transparent);
+    }
+    .active-line.depth-3d {
+      text-shadow:
+        0 1px 0 color-mix(in srgb, var(--dyn-accent) 55%, #111),
+        0 2px 0 color-mix(in srgb, var(--dyn-accent) 45%, #111),
+        0 3px 0 color-mix(in srgb, var(--dyn-accent) 35%, #090910),
+        0 5px 16px rgba(0,0,0,0.95),
+        0 0 30px color-mix(in srgb, var(--dyn-accent) 70%, transparent);
+    }
+    .active-line.anim-karaoke {
+      background: linear-gradient(90deg, var(--dyn-accent2) var(--line-prog, 0%), rgba(255,255,255,0.38) var(--line-prog, 0%));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 3px 8px rgba(0,0,0,0.9));
+      text-shadow: none;
+    }
+    .lyr-word { display: inline-block; margin-right: 0.26em; opacity: 0.36; transform: translateY(3px); transition: all 0.14s ease; }
+    .lyr-word.lit { opacity: 1; transform: translateY(0) scale(1.04); color: #fff; }
+    .type-cursor { display: inline-block; width: 2px; height: 1em; background: var(--dyn-accent2); margin-left: 3px; vertical-align: -2px; }
+    .next-line {
+      font-size: calc(var(--sz) * 0.56);
+      font-weight: 600;
+      color: rgba(255,255,255,0.68);
+      text-shadow: 0 2px 8px rgba(0,0,0,0.95);
+      max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    body.font-serif .active-line { font-family: Georgia, serif; font-style: italic; }
+    body.font-mono .active-line { font-family: Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <div class="drag-hint">MOVE MODE — Drag anywhere, press Ctrl+Shift+K to lock click-through</div>
+  <div class="stage">
+    <div class="tilt">
+      <div class="active-line depth-3d" id="ovActive">Flavify 3D Game Overlay Ready</div>
+      <div class="next-line" id="ovNext">Ctrl+Shift+L hide · Ctrl+Shift+K move</div>
+    </div>
+  </div>
+  <script>
+    const act = document.getElementById('ovActive');
+    const nxt = document.getElementById('ovNext');
+    const root = document.documentElement;
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c])); }
+
+    if (window.flavifyDesktop) {
+      window.flavifyDesktop.onDragMode(movable => document.body.classList.toggle('movable', !!movable));
+      window.flavifyDesktop.onLyricFrame(f => {
+        if (!f) return;
+        root.style.setProperty('--dyn-accent', f.accent || '#e63946');
+        root.style.setProperty('--dyn-accent2', f.accent2 || '#ff6b6b');
+        root.style.setProperty('--tx', (f.tiltX || 0) + 'deg');
+        root.style.setProperty('--ty', (f.tiltY || 0) + 'deg');
+        root.style.setProperty('--tz', (f.tiltZ || 0) + 'deg');
+        root.style.setProperty('--sz', (f.size || 28) + 'px');
+        document.body.classList.remove('font-sans', 'font-serif', 'font-mono');
+        document.body.classList.add('font-' + (f.font || 'sans'));
+        act.classList.toggle('depth-3d', f.depth3d !== false);
+        act.classList.toggle('anim-karaoke', f.anim === 'karaoke');
+
+        const text = f.text || '';
+        if (f.anim === 'karaoke') {
+          act.style.setProperty('--line-prog', Math.round((f.prog || 0) * 100) + '%');
+          if (act.dataset.raw !== text) { act.textContent = text; act.dataset.raw = text; }
+        } else if (f.anim === 'wordpop') {
+          const words = text.split(/\s+/).filter(Boolean);
+          if (act.dataset.raw !== text || act.dataset.mode !== 'wordpop') {
+            act.innerHTML = words.map(w => `<span class="lyr-word">${esc(w)}</span>`).join('');
+            act.dataset.raw = text; act.dataset.mode = 'wordpop';
+          }
+          const lit = Math.max(1, Math.ceil((f.prog || 0) * words.length));
+          act.querySelectorAll('.lyr-word').forEach((el, i) => el.classList.toggle('lit', i < lit));
+        } else if (f.anim === 'typewriter') {
+          const chars = Math.max(1, Math.ceil((f.prog || 0) * text.length));
+          act.innerHTML = `${esc(text.slice(0, chars))}<span class="type-cursor"></span>`;
+          act.dataset.raw = ''; act.dataset.mode = 'typewriter';
+        } else {
+          if (act.dataset.raw !== text || act.dataset.mode !== f.anim) {
+            act.textContent = text; act.dataset.raw = text; act.dataset.mode = f.anim;
+          }
+        }
+        nxt.style.display = f.showNext === false ? 'none' : '';
+        nxt.textContent = f.nextText || '';
+      });
+    }
+  </script>
+</body>
+</html>
