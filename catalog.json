@@ -1,0 +1,378 @@
+{
+  "version": 5,
+  "updated": "2026-11-29",
+  "artistPhotos": {
+    "Dionela": "https://yt3.googleusercontent.com/zrYGqqaxhNjiFB8t67sjTO17Ba_9pOXBlcPuqU8clou8AJiFYrjmpMjH-obkxLSSL-2l0DNR8zk=s240-c-k-c0x00ffffff-no-rj",
+    "Zack Tabudlo": "https://yt3.googleusercontent.com/xLBQ3Xud3fjffEvmJuVuxs-mWrQD3cRy9IBbCJ1jhImyV31L9oO-iyGLHTA8bABMyUhODZlb=s240-c-k-c0x00ffffff-no-rj",
+    "Cup of Joe": "https://yt3.googleusercontent.com/Bh9-8_9hC8UYAVih3G43dF2k4Xf0fFB4b6ydZERAURYKoIV3O6Gi3oHIIdo59xKgUbczuz4V=s240-c-k-c0x00ffffff-no-rj",
+    "SunKissed Lola": "https://yt3.googleusercontent.com/DFQM1uZWqpk9j721Vtj_sAWECXwp_cElMyn-ChTs5mhOM14SZB0QqY65OebaAYoxXiRo0i4hXQ=s240-c-k-c0x00ffffff-no-rj",
+    "Ben&Ben": "https://yt3.googleusercontent.com/MOEUUknvWyTwAAbb3uOUKaS53rhVZD0_XSvzLN-upeWsoUP8xkVZwHSG6cVpU0iMsOgVztKL=s240-c-k-c0x00ffffff-no-rj",
+    "IV of Spades": "https://yt3.googleusercontent.com/7iesqzOZEFYKLsIwlu5oYbgpFW9UdvF8mgS0nKxwzwpxqYi94phS-Mz6BgI0X6-DmNubyFt7EOI=s240-c-k-c0x00ffffff-no-rj",
+    "TJ Monterde": "https://yt3.googleusercontent.com/xTxGQH9sHIzdphMrPmm6VGAjroR2OCzyUR1euRGQT3kQtkggldpe3wh44HXvlR_N9mSmoBEM7g=s240-c-k-c0x00ffffff-no-rj",
+    "December Avenue": "https://yt3.googleusercontent.com/bs06PjCriLKo-vBchrYg9wlsun-ZaFqLnZ-n0eZLjRcUNGvSHqXNmrX51JkSsYs498Vw48bPMf4=s240-c-k-c0x00ffffff-no-rj",
+    "Moira Dela Torre": "https://yt3.googleusercontent.com/AiLBITBzXI40fZzNeu5bN2c0SA5qbW-DqW8YK9kxSgKDq4XYYihxpXQ4V8x9n2L6ibOOPYyaSw=s240-c-k-c0x00ffffff-no-rj",
+    "Rob Deniel": "https://yt3.googleusercontent.com/vb3boRfjVEa6iqn2XV2UiCAUFuSJpbKiJd5zL84e9ILEhW7TTFZq1n3RBuFZKqEXFds0i_50=s240-c-k-c0x00ffffff-no-rj"
+  },
+  "songs": [
+    {
+      "title": "Sining",
+      "artist": "Dionela feat. Jay R",
+      "genre": "OPM R&B",
+      "vid": "LLqDfGFMJbk"
+    },
+    {
+      "title": "Musika",
+      "artist": "Dionela",
+      "genre": "OPM R&B",
+      "vid": "5Uuq9dTBXII"
+    },
+    {
+      "title": "Oksihina",
+      "artist": "Dionela",
+      "genre": "OPM R&B",
+      "vid": "zRCjgZIua_A"
+    },
+    {
+      "title": "153",
+      "artist": "Dionela",
+      "genre": "OPM R&B",
+      "vid": "Htcj5HTjnLI"
+    },
+    {
+      "title": "Sugal",
+      "artist": "Dionela",
+      "genre": "OPM R&B",
+      "vid": "Iw5kg_LlGhg"
+    },
+    {
+      "title": "Bahaghari",
+      "artist": "Dionela",
+      "genre": "OPM R&B",
+      "vid": "fg_65zkb0cY"
+    },
+    {
+      "title": "Gusto",
+      "artist": "Zack Tabudlo & Al James",
+      "genre": "OPM R&B",
+      "vid": "yI8c_LYcoHI"
+    },
+    {
+      "title": "Binibini",
+      "artist": "Zack Tabudlo",
+      "genre": "OPM Pop",
+      "vid": "DhzDmhytrTI"
+    },
+    {
+      "title": "Pano",
+      "artist": "Zack Tabudlo",
+      "genre": "Hugot",
+      "vid": "xizg1-0JmiA"
+    },
+    {
+      "title": "Give Me Your Forever",
+      "artist": "Zack Tabudlo",
+      "genre": "OPM Pop",
+      "vid": "5HZ9qeFjhYk"
+    },
+    {
+      "title": "Habang Buhay",
+      "artist": "Zack Tabudlo",
+      "genre": "OPM Pop",
+      "vid": "RkX3iiI317k"
+    },
+    {
+      "title": "Tingin",
+      "artist": "Cup of Joe & Janine Teñoso",
+      "genre": "OPM Band",
+      "vid": "aJakSXHZROo"
+    },
+    {
+      "title": "Misteryoso",
+      "artist": "Cup of Joe",
+      "genre": "OPM Band",
+      "vid": "GpQ63UI7mQc"
+    },
+    {
+      "title": "Mananatili",
+      "artist": "Cup of Joe",
+      "genre": "OPM Band",
+      "vid": "nL3hjXr3cFY"
+    },
+    {
+      "title": "Multo",
+      "artist": "Cup of Joe",
+      "genre": "Hugot",
+      "vid": "B33a8YkS-hU"
+    },
+    {
+      "title": "Pahina",
+      "artist": "Cup of Joe",
+      "genre": "OPM Band",
+      "vid": "QBmFohONyqg"
+    },
+    {
+      "title": "Pasilyo",
+      "artist": "SunKissed Lola",
+      "genre": "OPM Band",
+      "vid": "XToA-1dZYWA"
+    },
+    {
+      "title": "White Toyota",
+      "artist": "SunKissed Lola",
+      "genre": "OPM Band",
+      "vid": "Rif7mE3Y3vk"
+    },
+    {
+      "title": "Paki Sabi",
+      "artist": "SunKissed Lola",
+      "genre": "OPM Band",
+      "vid": "6hOFULDlu6A"
+    },
+    {
+      "title": "Makalimutan ka",
+      "artist": "SunKissed Lola",
+      "genre": "Hugot",
+      "vid": "C83ksIyeAPg"
+    },
+    {
+      "title": "Damag",
+      "artist": "SunKissed Lola",
+      "genre": "OPM Band",
+      "vid": "BdpFRTbjvn4"
+    },
+    {
+      "title": "Kathang Isip",
+      "artist": "Ben&Ben",
+      "genre": "Hugot",
+      "vid": "sKa8HtWgOxk"
+    },
+    {
+      "title": "Maybe The Night",
+      "artist": "Ben&Ben",
+      "genre": "OPM Band",
+      "vid": "hJhVURhdLEg"
+    },
+    {
+      "title": "Lifetime",
+      "artist": "Ben&Ben",
+      "genre": "Hugot",
+      "vid": "Vd4E1wBRhdA"
+    },
+    {
+      "title": "Sa Susunod Na Habang Buhay",
+      "artist": "Ben&Ben",
+      "genre": "Hugot",
+      "vid": "W3CKEzGPwnc"
+    },
+    {
+      "title": "Araw Araw",
+      "artist": "Ben&Ben",
+      "genre": "OPM Band",
+      "vid": "XVhEm62Uqog"
+    },
+    {
+      "title": "Pagtingin",
+      "artist": "Ben&Ben",
+      "genre": "OPM Pop",
+      "vid": "P5ktQh3sWZk"
+    },
+    {
+      "title": "Mundo",
+      "artist": "IV of Spades",
+      "genre": "OPM Band",
+      "vid": "omFa4Yk9Fmg"
+    },
+    {
+      "title": "Aura",
+      "artist": "IV of Spades",
+      "genre": "OPM Band",
+      "vid": "5yHaatld7rY"
+    },
+    {
+      "title": "Kabisado",
+      "artist": "IV of Spades",
+      "genre": "OPM Band",
+      "vid": "uyC8mS5MHkk"
+    },
+    {
+      "title": "Come Inside Of My Heart",
+      "artist": "IV of Spades",
+      "genre": "OPM Pop",
+      "vid": "HxwokFPIguU"
+    },
+    {
+      "title": "Dulo Ng Hangganan",
+      "artist": "IV of Spades",
+      "genre": "OPM Band",
+      "vid": "P7tMFlzJUMI"
+    },
+    {
+      "title": "Palagi",
+      "artist": "TJ Monterde",
+      "genre": "OPM Pop",
+      "vid": "fu9yk7gCTbc"
+    },
+    {
+      "title": "Dating Tayo",
+      "artist": "TJ Monterde",
+      "genre": "Hugot",
+      "vid": "r4f_pzRm058"
+    },
+    {
+      "title": "Ikaw At Ako",
+      "artist": "TJ Monterde",
+      "genre": "OPM Pop",
+      "vid": "mDaVK3frbSU"
+    },
+    {
+      "title": "Tulad mo",
+      "artist": "TJ Monterde",
+      "genre": "OPM Pop",
+      "vid": "DXD3eFuKR2U"
+    },
+    {
+      "title": "Puhon",
+      "artist": "TJ Monterde",
+      "genre": "OPM Pop",
+      "vid": "dwExx3Lufpk"
+    },
+    {
+      "title": "Kung 'Di Rin Lang Ikaw",
+      "artist": "December Avenue",
+      "genre": "Hugot",
+      "vid": "P1pwbnzbe7g"
+    },
+    {
+      "title": "Wala Nang Iba",
+      "artist": "December Avenue",
+      "genre": "Hugot",
+      "vid": "tQ2GrVTJfQc"
+    },
+    {
+      "title": "Huling Sandali",
+      "artist": "December Avenue",
+      "genre": "Hugot",
+      "vid": "MyMmB7vnO9c"
+    },
+    {
+      "title": "Saksi ang langit",
+      "artist": "December Avenue",
+      "genre": "OPM Band",
+      "vid": "YFB_Lz7grkc"
+    },
+    {
+      "title": "Sa Ngalan Ng Pag-Ibig",
+      "artist": "December Avenue",
+      "genre": "Hugot",
+      "vid": "0vhq-WblvI4"
+    },
+    {
+      "title": "Malaya",
+      "artist": "Moira Dela Torre",
+      "genre": "Hugot",
+      "vid": "UPJCS3TPQDA"
+    },
+    {
+      "title": "PAUBAYA",
+      "artist": "Moira Dela Torre",
+      "genre": "Hugot",
+      "vid": "DmVjmzOmUO4"
+    },
+    {
+      "title": "Dito Ka Lang",
+      "artist": "Moira Dela Torre",
+      "genre": "Hugot",
+      "vid": "fHjkbNW5LxA"
+    },
+    {
+      "title": "Babalik Sayo",
+      "artist": "Moira Dela Torre",
+      "genre": "OPM Pop",
+      "vid": "uPklMSpmvGs"
+    },
+    {
+      "title": "Kumpas",
+      "artist": "Moira Dela Torre",
+      "genre": "OPM Pop",
+      "vid": "c1tdyT0drGg"
+    },
+    {
+      "title": "Before It Sinks In",
+      "artist": "Moira Dela Torre",
+      "genre": "Hugot",
+      "vid": "BrXOiFAf84c"
+    },
+    {
+      "title": "RomCom",
+      "artist": "Rob Deniel",
+      "genre": "OPM Pop",
+      "vid": "wUYAUP-uPjQ"
+    },
+    {
+      "title": "Miss miss",
+      "artist": "Rob Deniel",
+      "genre": "OPM Pop",
+      "vid": "B2bnLUce6wI"
+    },
+    {
+      "title": "Sinta",
+      "artist": "Rob Deniel",
+      "genre": "OPM Pop",
+      "vid": "V5Ncu4eLJFA"
+    },
+    {
+      "title": "Ulap",
+      "artist": "Rob Deniel",
+      "genre": "OPM R&B",
+      "vid": "nXOe-p94AQI"
+    },
+    {
+      "title": "Nandito Ako",
+      "artist": "Rob Deniel",
+      "genre": "Hugot",
+      "vid": "ULBo34-UhWk"
+    },
+    {
+      "title": "Ikaw Sana",
+      "artist": "Rob Deniel",
+      "genre": "Hugot",
+      "vid": "FnG6tHuzn1M"
+    },
+    {
+      "title": "Dilaw",
+      "artist": "Maki",
+      "genre": "OPM Pop",
+      "vid": "cG_HkYeuZII"
+    },
+    {
+      "title": "Pantropiko",
+      "artist": "BINI",
+      "genre": "OPM Pop",
+      "vid": "uIt9-k3Fc5M"
+    },
+    {
+      "title": "Pagsamo",
+      "artist": "Arthur Nery",
+      "genre": "OPM R&B",
+      "vid": "KrRUxRCXpf8"
+    },
+    {
+      "title": "Alam Mo Ba Girl",
+      "artist": "Hev Abi",
+      "genre": "Pinoy Hip-Hop",
+      "vid": "zavYNAOazUs"
+    },
+    {
+      "title": "NVMD",
+      "artist": "Denise Julia",
+      "genre": "OPM R&B",
+      "vid": "VSxTJylaIok"
+    },
+    {
+      "title": "ERE",
+      "artist": "juan karlos",
+      "genre": "Hugot",
+      "vid": "K91zY5XyZLc"
+    }
+  ]
+}
