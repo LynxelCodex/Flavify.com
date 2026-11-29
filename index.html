@@ -320,7 +320,8 @@
               <span class="lyr-sync-val" id="lyrSyncVal" title="Click to reset to 0.00s">0.00s</span>
               <button class="lyr-sync-btn" id="lyrSyncPlus" aria-label="Advance lyrics by 0.25 seconds">+</button>
             </div>
-            <button class="btn-ghost" id="btnLyricsHudToggle" style="padding:6px 12px;font-size:1.2rem">Floating HUD</button>
+            <button class="btn-ghost" id="btnLyricsHudToggle" style="padding:6px 12px;font-size:1.2rem">Floating Overlay</button>
+            <button class="btn-ghost" id="btnOpen3dStudio" style="padding:6px 12px;font-size:1.2rem">3D Tilt</button>
             <button class="btn-primary" id="btnLyricsPip" style="padding:6px 13px;font-size:1.2rem">Pop-Out Over Apps</button>
             <button class="btn-ghost btn-ai-listen" id="btnAiSync" style="padding:6px 12px;font-size:1.2rem" title="Listen via mic to auto-detect the current line & sync timing">AI Listen Sync</button>
             <button class="btn-ghost" id="btnTapFirstLine" style="padding:6px 12px;font-size:1.2rem" title="Tap the exact moment the singer starts the first lyric line">Tap: Vocals Start</button>
@@ -773,19 +774,95 @@
     </div>
   </div>
 
-  <!-- IN-APP FLOATING LYRICS HUD -->
-  <div class="lyrics-hud" id="lyricsHud" aria-live="polite">
+  <!-- IN-APP FLOATING LYRICS HUD (PURE LYRICS-ONLY + 3D TILT) -->
+  <div class="lyrics-hud pure-only" id="lyricsHud" aria-live="polite">
     <div class="hud-top" id="hudDragBar">
       <span class="hud-track" id="hudTrackLabel">Flavify Live Lyrics</span>
       <div class="hud-btns">
+        <button class="hud-btn" id="hud3dBtn" title="Customize 3D tilt, size & visibility">3D & Style</button>
         <button class="hud-btn" id="hudPipBtn" title="Pop out over other apps (Chrome/Edge)">Pop-Out</button>
         <button class="hud-btn" id="hudAnimCycle" title="Cycle animation style">Karaoke</button>
         <button class="hud-btn" id="hudLockBtn" title="Lock drag position">Unlock</button>
         <button class="hud-btn" id="hudCloseBtn" aria-label="Close floating lyrics">✕</button>
       </div>
     </div>
-    <div class="hud-active anim-karaoke" id="hudActiveLine">Play a track to see live animated lyrics</div>
-    <div class="hud-next" id="hudNextLine"></div>
+    <div class="hud-3d-stage">
+      <div class="hud-3d-inner" id="hud3dInner">
+        <div class="hud-active depth-3d anim-karaoke" id="hudActiveLine">Play a track to see live 3D lyrics</div>
+        <div class="hud-next" id="hudNextLine"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D LYRICS OVERLAY CUSTOMIZER MODAL -->
+  <div class="modal-overlay" id="lyrics3dModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">3D Lyrics Overlay Studio</h3>
+          <div style="font-size:1.2rem;color:var(--t2)">Customize 3D tilt, depth & pure lyrics-only overlay</div>
+        </div>
+        <button class="modal-close" data-close="lyrics3dModal">✕</button>
+      </div>
+
+      <span class="field-label">3D Presets</span>
+      <div class="opt-grid" id="lyr3dPresets">
+        <button class="opt-chip" data-preset="flat">Flat</button>
+        <button class="opt-chip active" data-preset="stage">Stage Tilt</button>
+        <button class="opt-chip" data-preset="isoL">Iso Left</button>
+        <button class="opt-chip" data-preset="isoR">Iso Right</button>
+        <button class="opt-chip" data-preset="crawl">Cinema Crawl</button>
+        <button class="opt-chip" data-preset="hero">Hero Float</button>
+      </div>
+
+      <div class="slider-row">
+        <label for="tiltXSlider">Tilt X (Pitch)</label>
+        <input type="range" id="tiltXSlider" min="-45" max="45" value="14" />
+        <span id="tiltXVal">14°</span>
+      </div>
+      <div class="slider-row">
+        <label for="tiltYSlider">Tilt Y (Yaw)</label>
+        <input type="range" id="tiltYSlider" min="-45" max="45" value="-12" />
+        <span id="tiltYVal">-12°</span>
+      </div>
+      <div class="slider-row">
+        <label for="tiltZSlider">Rotate Z</label>
+        <input type="range" id="tiltZSlider" min="-20" max="20" value="0" />
+        <span id="tiltZVal">0°</span>
+      </div>
+      <div class="slider-row">
+        <label for="hudSizeSlider">Text Size</label>
+        <input type="range" id="hudSizeSlider" min="18" max="44" value="26" />
+        <span id="hudSizeVal">26px</span>
+      </div>
+
+      <div class="pref-row">
+        <div>
+          <div style="font-size:1.3rem;font-weight:600">Pure Lyrics Only (No Box)</div>
+          <div style="font-size:1.1rem;color:var(--t3)">Hide background & controls until hover</div>
+        </div>
+        <button class="pill active" id="lyrPureToggle">On</button>
+      </div>
+      <div class="pref-row">
+        <div>
+          <div style="font-size:1.3rem;font-weight:600">3D Extruded Depth Shadow</div>
+          <div style="font-size:1.1rem;color:var(--t3)">Layered shadow for true 3D pop</div>
+        </div>
+        <button class="pill active" id="lyrDepthToggle">On</button>
+      </div>
+      <div class="pref-row">
+        <div>
+          <div style="font-size:1.3rem;font-weight:600">Show Next Line Preview</div>
+          <div style="font-size:1.1rem;color:var(--t3)">Turn off for single-line ultra minimal mode</div>
+        </div>
+        <button class="pill active" id="lyrNextToggle">On</button>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+        <button class="btn-ghost" id="btnPreview3dHud">Toggle Overlay</button>
+        <button class="btn-primary" data-close="lyrics3dModal">Done</button>
+      </div>
+    </div>
   </div>
 
   <!-- DESKTOP RIGHT-CLICK CONTEXT MENU -->

@@ -54,7 +54,11 @@
       lastYtPerf: 0,
       lyrRafId: null,
       aiRecognizer: null,
-      aiListening: false
+      aiListening: false,
+      lyr3d: store.get('flavify_lyr_3d', {
+        tiltX: 14, tiltY: -12, tiltZ: 0, size: 26,
+        pureOnly: true, depth3d: true, showNext: true
+      })
     };
 
     let ytP = null;
@@ -1178,6 +1182,11 @@
         const acc2 = getComputedStyle(document.documentElement).getPropertyValue('--dyn-accent2').trim() || '#ff6b6b';
         pDoc.documentElement.style.setProperty('--dyn-accent', acc);
         pDoc.documentElement.style.setProperty('--dyn-accent2', acc2);
+        pDoc.documentElement.style.setProperty('--tx', (state.lyr3d.tiltX || 0) + 'deg');
+        pDoc.documentElement.style.setProperty('--ty', (state.lyr3d.tiltY || 0) + 'deg');
+        pDoc.documentElement.style.setProperty('--tz', (state.lyr3d.tiltZ || 0) + 'deg');
+        pDoc.documentElement.style.setProperty('--sz', Math.min(34, state.lyr3d.size || 24) + 'px');
+        if (pNxt) pNxt.style.display = state.lyr3d.showNext === false ? 'none' : '';
       }
     }
 
@@ -1216,7 +1225,11 @@
           .top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:rgba(255,255,255,.65);font-weight:600}
           .track{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
           .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:6px 0}
-          #pipActive{font-size:20px;font-weight:800;line-height:1.3;color:#fff}
+          .mid{perspective:700px}
+          #pip3d{transform:rotateX(var(--tx,14deg)) rotateY(var(--ty,-12deg)) rotateZ(var(--tz,0deg));transition:transform .25s ease;display:flex;flex-direction:column;gap:5px;align-items:center}
+          .top,.bot{opacity:0;transition:opacity .2s ease}
+          body:hover .top,body:hover .bot{opacity:1}
+          #pipActive{font-size:var(--sz,24px);font-weight:800;line-height:1.28;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.7),0 4px 12px rgba(0,0,0,.9),0 0 24px color-mix(in srgb,var(--dyn-accent) 65%,transparent)}
           #pipActive.anim-karaoke{background:linear-gradient(90deg,var(--dyn-accent2) var(--line-prog,0%),rgba(255,255,255,.32) var(--line-prog,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
           .lyr-word{display:inline-block;margin-right:.26em;opacity:.34;transform:translateY(2px);transition:all .16s ease}
           .lyr-word.lit{opacity:1;transform:translateY(0) scale(1.04);color:#fff;text-shadow:0 0 12px var(--dyn-accent)}
@@ -1228,7 +1241,7 @@
         </style>`;
         d.body.innerHTML = `
           <div class="top"><span class="track" id="pipTrack">Flavify Live Lyrics</span><span id="pipOffVal">0.00s</span></div>
-          <div class="mid"><div id="pipActive">Play a song in Flavify…</div><div id="pipNext"></div></div>
+          <div class="mid"><div id="pip3d"><div id="pipActive">Play a song in Flavify…</div><div id="pipNext"></div></div></div>
           <div class="bot">
             <div style="display:flex;gap:5px"><button id="pPrev">⏮</button><button id="pPlay">⏯</button><button id="pNext">⏭</button></div>
             <div style="display:flex;gap:5px"><button id="pSyncM">-0.25s</button><button id="pSyncP">+0.25s</button></div>
@@ -1693,6 +1706,76 @@
         showToast(`Switched to LRCLIB version ${state.lyricCandIdx + 1} of ${state.lyricCandidates.length}`);
       });
       document.getElementById('hudPipBtn').addEventListener('click', openPipLyrics);
+      function apply3dLyrics() {
+        const cfg = state.lyr3d;
+        const hud = document.getElementById('lyricsHud');
+        const inner = document.getElementById('hud3dInner');
+        const act = document.getElementById('hudActiveLine');
+        const nxt = document.getElementById('hudNextLine');
+        if (hud) hud.classList.toggle('pure-only', cfg.pureOnly !== false);
+        if (inner) {
+          inner.style.setProperty('--tilt-x', cfg.tiltX + 'deg');
+          inner.style.setProperty('--tilt-y', cfg.tiltY + 'deg');
+          inner.style.setProperty('--tilt-z', cfg.tiltZ + 'deg');
+        }
+        if (act) {
+          act.style.fontSize = (cfg.size || 26) + 'px';
+          act.classList.toggle('depth-3d', cfg.depth3d !== false);
+        }
+        if (nxt) nxt.style.display = cfg.showNext === false ? 'none' : '';
+        // Sync sliders & toggles
+        const setS = (id, vid, val, unit) => {
+          const s = document.getElementById(id), v = document.getElementById(vid);
+          if (s) s.value = val;
+          if (v) v.textContent = val + unit;
+        };
+        setS('tiltXSlider', 'tiltXVal', cfg.tiltX, '°');
+        setS('tiltYSlider', 'tiltYVal', cfg.tiltY, '°');
+        setS('tiltZSlider', 'tiltZVal', cfg.tiltZ, '°');
+        setS('hudSizeSlider', 'hudSizeVal', cfg.size, 'px');
+        const syncPill = (id, on) => { const el = document.getElementById(id); if (el) { el.classList.toggle('active', on); el.textContent = on ? 'On' : 'Off'; } };
+        syncPill('lyrPureToggle', cfg.pureOnly !== false);
+        syncPill('lyrDepthToggle', cfg.depth3d !== false);
+        syncPill('lyrNextToggle', cfg.showNext !== false);
+        store.set('flavify_lyr_3d', cfg);
+      }
+      apply3dLyrics();
+
+      const LYR_3D_PRESETS = {
+        flat:  { tiltX: 0,  tiltY: 0,   tiltZ: 0 },
+        stage: { tiltX: 14, tiltY: -12, tiltZ: 0 },
+        isoL:  { tiltX: 18, tiltY: 24,  tiltZ: -4 },
+        isoR:  { tiltX: 18, tiltY: -24, tiltZ: 4 },
+        crawl: { tiltX: 38, tiltY: 0,   tiltZ: 0 },
+        hero:  { tiltX: -12, tiltY: 16, tiltZ: -3 }
+      };
+      ['hud3dBtn', 'btnOpen3dStudio'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => {
+          if (!state.hudOpen) toggleLyricsHud(true);
+          apply3dLyrics();
+          openModal('lyrics3dModal');
+        });
+      });
+      document.getElementById('btnPreview3dHud').addEventListener('click', () => toggleLyricsHud());
+      document.querySelectorAll('#lyr3dPresets .opt-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = LYR_3D_PRESETS[btn.dataset.preset];
+          if (!p) return;
+          Object.assign(state.lyr3d, p);
+          document.querySelectorAll('#lyr3dPresets .opt-chip').forEach(x => x.classList.toggle('active', x === btn));
+          apply3dLyrics();
+        });
+      });
+      [['tiltXSlider', 'tiltX'], ['tiltYSlider', 'tiltY'], ['tiltZSlider', 'tiltZ'], ['hudSizeSlider', 'size']].forEach(([sid, key]) => {
+        document.getElementById(sid).addEventListener('input', e => {
+          state.lyr3d[key] = parseInt(e.target.value, 10);
+          document.querySelectorAll('#lyr3dPresets .opt-chip').forEach(x => x.classList.remove('active'));
+          apply3dLyrics();
+        });
+      });
+      document.getElementById('lyrPureToggle').addEventListener('click', () => { state.lyr3d.pureOnly = state.lyr3d.pureOnly === false ? true : false; apply3dLyrics(); });
+      document.getElementById('lyrDepthToggle').addEventListener('click', () => { state.lyr3d.depth3d = state.lyr3d.depth3d === false ? true : false; apply3dLyrics(); });
+      document.getElementById('lyrNextToggle').addEventListener('click', () => { state.lyr3d.showNext = state.lyr3d.showNext === false ? true : false; apply3dLyrics(); });
       document.getElementById('hudCloseBtn').addEventListener('click', () => toggleLyricsHud(false));
       document.getElementById('hudAnimCycle').addEventListener('click', () => {
         const order = ['karaoke', 'wordpop', 'blur', 'typewriter', 'wave'];

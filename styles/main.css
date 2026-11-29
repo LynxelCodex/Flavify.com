@@ -724,17 +724,69 @@
     }
     .type-cursor { display: inline-block; width: 2px; height: 1em; background: var(--dyn-accent2); margin-left: 3px; vertical-align: -2px; animation: fadeIn 0.55s ease infinite alternate; }
 
-    /* In-App Floating Lyrics HUD */
+    /* In-App Floating Lyrics HUD (Pure Lyrics-Only & 3D Tilt) */
     .lyrics-hud {
-      position: fixed; bottom: calc(var(--ph) + var(--mob-nav) + 18px); left: 50%;
-      transform: translateX(-50%); width: min(560px, calc(100vw - 24px));
+      position: fixed; bottom: calc(var(--ph) + var(--mob-nav) + 22px); left: 50%;
+      transform: translateX(-50%); width: min(640px, calc(100vw - 24px));
       background: color-mix(in srgb, var(--card) 82%, rgba(8,8,14,0.88));
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
       border: 1px solid color-mix(in srgb, var(--dyn-accent) 38%, var(--border-strong));
-      border-radius: 16px; padding: 12px 16px 14px; z-index: 840;
+      border-radius: 16px; padding: 12px 18px 16px; z-index: 840;
       box-shadow: 0 18px 48px rgba(0,0,0,0.58), 0 0 32px color-mix(in srgb, var(--dyn-accent) 16%, transparent);
       display: none; flex-direction: column; gap: 6px;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
+    .lyrics-hud.pure-only {
+      background: transparent;
+      backdrop-filter: none; -webkit-backdrop-filter: none;
+      border-color: transparent;
+      box-shadow: none;
+      padding: 8px 12px;
+    }
+    .lyrics-hud.pure-only .hud-top {
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .lyrics-hud.pure-only:hover .hud-top,
+    .lyrics-hud.pure-only:focus-within .hud-top {
+      opacity: 1; pointer-events: auto;
+      background: rgba(10,10,18,0.78); backdrop-filter: blur(12px);
+      padding: 5px 10px; border-radius: 99px; border: 1px solid var(--border-strong);
+    }
+    .hud-3d-stage {
+      perspective: 760px;
+      transform-style: preserve-3d;
+      padding: 6px 0;
+    }
+    .hud-3d-inner {
+      transform: rotateX(var(--tilt-x, 14deg)) rotateY(var(--tilt-y, -12deg)) rotateZ(var(--tilt-z, 0deg));
+      transform-style: preserve-3d;
+      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .lyrics-hud.pure-only .hud-active {
+      text-shadow:
+        0 2px 0 rgba(0,0,0,0.75),
+        0 4px 10px rgba(0,0,0,0.85),
+        0 0 24px color-mix(in srgb, var(--dyn-accent) 70%, transparent);
+    }
+    .lyrics-hud.pure-only .hud-active.depth-3d {
+      text-shadow:
+        0 1px 0 color-mix(in srgb, var(--dyn-accent) 55%, #111),
+        0 2px 0 color-mix(in srgb, var(--dyn-accent) 45%, #111),
+        0 3px 0 color-mix(in srgb, var(--dyn-accent) 35%, #090910),
+        0 5px 14px rgba(0,0,0,0.9),
+        0 0 28px color-mix(in srgb, var(--dyn-accent) 65%, transparent);
+    }
+    .lyrics-hud.pure-only .hud-next {
+      color: rgba(255,255,255,0.62);
+      text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+    }
+    .slider-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .slider-row label { width: 96px; font-size: 1.2rem; font-weight: 600; color: var(--t2); flex-shrink: 0; }
+    .slider-row input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .slider-row span { width: 44px; text-align: right; font-size: 1.2rem; font-weight: 700; color: var(--accent2); font-variant-numeric: tabular-nums; }
     .lyrics-hud.open { display: flex; animation: fadeInUp 0.2s ease; }
     .lyrics-hud.locked .hud-top { cursor: default; }
     .hud-top {
