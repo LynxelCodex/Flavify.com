@@ -47,7 +47,14 @@
       hudOpen: false,
       hudLocked: false,
       pipWin: null,
-      activeLyricIdx: -1
+      activeLyricIdx: -1,
+      lyricCandidates: [],
+      lyricCandIdx: 0,
+      lastYtTime: 0,
+      lastYtPerf: 0,
+      lyrRafId: null,
+      aiRecognizer: null,
+      aiListening: false
     };
 
     let ytP = null;
@@ -263,12 +270,34 @@
       else el.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/>';
     }
 
-    function startProg() { clearInterval(state.progInt); state.progInt = setInterval(updProg, 350); }
-    function stopProg() { clearInterval(state.progInt); }
+    function startProg() {
+      clearInterval(state.progInt);
+      state.progInt = setInterval(updProg, 250);
+      startLyricRaf();
+    }
+    function stopProg() {
+      clearInterval(state.progInt);
+      stopLyricRaf();
+    }
+    function startLyricRaf() {
+      if (state.lyrRafId) cancelAnimationFrame(state.lyrRafId);
+      const loop = () => {
+        if (state.playing && state.ytReady && state.lastYtPerf > 0) {
+          const interp = state.lastYtTime + ((performance.now() - state.lastYtPerf) / 1000) * (state.speed || 1);
+          syncLyricsHighlight(interp);
+        }
+        state.lyrRafId = requestAnimationFrame(loop);
+      };
+      state.lyrRafId = requestAnimationFrame(loop);
+    }
+    function stopLyricRaf() {
+      if (state.lyrRafId) { cancelAnimationFrame(state.lyrRafId); state.lyrRafId = null; }
+    }
     function updProg() {
       if (!state.ytReady || !ytP?.getCurrentTime) return;
       try {
         const cur = ytP.getCurrentTime(), dur = ytP.getDuration();
+        state.lastYtTime = cur; state.lastYtPerf = performance.now();
         if (!dur) return;
         const pct = Math.min(100, (cur / dur) * 100);
         ['progFill', 'npProgFill', 'mobProgFill'].forEach(id => { const el = document.getElementById(id); if (el) el.style.width = pct + '%'; });
@@ -280,7 +309,9 @@
     }
     function seekToPct(pct) {
       if (!state.ytReady || !ytP?.getDuration) return;
-      ytP.seekTo((pct / 100) * ytP.getDuration(), true);
+      const target = (pct / 100) * ytP.getDuration();
+      ytP.seekTo(target, true);
+      state.lastYtTime = target; state.lastYtPerf = performance.now();
     }
 
     function updPlay() {
@@ -873,19 +904,25 @@
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const list = await r.json();
         if (state.lyricsTrackVid !== s.vid) return;
-        const match = Array.isArray(list) ? (list.find(x => x.syncedLyrics) || list.find(x => x.plainLyrics)) : null;
+        const ytDur = (state.ytReady && ytP?.getDuration) ? ytP.getDuration() : 0;
+        const syncedList = (Array.isArray(list) ? list : []).filter(x => x.syncedLyrics);
+        syncedList.sort((a, b) => {
+          const da = ytDur && a.duration ? Math.abs(a.duration - ytDur) : 999;
+          const db = ytDur && b.duration ? Math.abs(b.duration - ytDur) : 999;
+          return da - db;
+        });
+        state.lyricCandidates = syncedList;
+        state.lyricCandIdx = 0;
+        const altBtn = document.getElementById('btnLyrAlt');
+        if (altBtn) {
+          altBtn.style.display = syncedList.length > 1 ? 'inline-flex' : 'none';
+          altBtn.textContent = `Version 1/${syncedList.length}`;
+        }
+
+        const match = syncedList[0] || (Array.isArray(list) ? list.find(x => x.plainLyrics) : null);
 
         if (match?.syncedLyrics) {
-          state.lyricsLines = parseLRC(match.syncedLyrics);
-          body.innerHTML = '';
-          state.lyricsLines.forEach((l, idx) => {
-            const p = document.createElement('div');
-            p.className = 'lyric-line';
-            p.dataset.lidx = idx;
-            p.textContent = l.text;
-            p.addEventListener('click', () => { if (state.ytReady && ytP?.seekTo) ytP.seekTo(l.time, true); });
-            body.appendChild(p);
-          });
+          applySyncedCandidate(match, ytDur);
         } else if (match?.plainLyrics) {
           body.innerHTML = `<div class="lyric-plain">${esc(match.plainLyrics)}</div>`;
         } else {
@@ -893,6 +930,142 @@
         }
       } catch (e) {
         body.innerHTML = `<div class="empty-state">Could not reach the lyrics service right now.<a class="btn-ghost" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(s.title + ' ' + cleanArtist + ' lyrics')}">Search Lyrics on Google →</a></div>`;
+      }
+    }
+
+    function applySyncedCandidate(match, ytDur) {
+      const body = document.getElementById('lyricsBody');
+      const s = songs[state.idx];
+      state.lyricsLines = parseLRC(match.syncedLyrics);
+      // Auto-estimate intro offset if user hasn't saved a manual offset and YouTube MV is longer than studio track
+      if (s && state.lyricOffsets[s.vid] === undefined && ytDur > 0 && match.duration > 0) {
+        const diff = ytDur - match.duration;
+        if (diff > 2.5 && diff < 25) {
+          const est = Math.round((-diff * 0.45) * 4) / 4;
+          state.lyricOffsets[s.vid] = est;
+          store.set('flavify_lyr_offsets', state.lyricOffsets);
+          updateSyncOffsetUI();
+        }
+      }
+      body.innerHTML = '';
+      state.lyricsLines.forEach((l, idx) => {
+        const row = document.createElement('div');
+        row.className = 'lyric-row';
+        const p = document.createElement('div');
+        p.className = 'lyric-line';
+        p.dataset.lidx = idx;
+        p.textContent = l.text;
+        p.addEventListener('click', () => {
+          if (state.ytReady && ytP?.seekTo) {
+            const target = Math.max(0, l.time - getCurOffset());
+            ytP.seekTo(target, true);
+            state.lastYtTime = target; state.lastYtPerf = performance.now();
+          }
+        });
+        const alignBtn = document.createElement('button');
+        alignBtn.className = 'lyr-align-btn';
+        alignBtn.textContent = 'Sync here';
+        alignBtn.title = 'Click right when you hear this line to lock sync';
+        alignBtn.addEventListener('click', ev => { ev.stopPropagation(); alignToLine(idx); });
+        row.appendChild(p);
+        row.appendChild(alignBtn);
+        body.appendChild(row);
+      });
+    }
+
+    function alignToLine(lineIdx) {
+      const s = songs[state.idx];
+      const line = state.lyricsLines[lineIdx];
+      if (!s || !line || !state.ytReady || !ytP?.getCurrentTime) {
+        showToast('Play the song first to sync lyrics');
+        return;
+      }
+      const cur = ytP.getCurrentTime();
+      const newOff = Math.max(-30, Math.min(30, Math.round((line.time - cur) * 100) / 100));
+      state.lyricOffsets[s.vid] = newOff;
+      store.set('flavify_lyr_offsets', state.lyricOffsets);
+      state.lastYtTime = cur; state.lastYtPerf = performance.now();
+      updateSyncOffsetUI();
+      syncLyricsHighlight(cur);
+      showToast(`Locked sync to "${line.text.slice(0, 26)}…" (${newOff >= 0 ? '+' : ''}${newOff.toFixed(2)}s)`);
+    }
+
+    // ── AI LISTEN & AUTO-SYNC (Web Speech Recognition + Fuzzy Lyric Matching) ──
+    function normalizeWords(str) {
+      return String(str || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 2);
+    }
+
+    function matchTranscriptToLyric(transcript) {
+      const heard = normalizeWords(transcript);
+      if (heard.length < 2 || !state.lyricsLines.length) return null;
+      let bestIdx = -1, bestScore = 0;
+      const heardSet = new Set(heard);
+      state.lyricsLines.forEach((l, idx) => {
+        const lw = normalizeWords(l.text);
+        if (!lw.length) return;
+        let hits = 0;
+        lw.forEach(w => { if (heardSet.has(w)) hits++; });
+        const score = hits / Math.max(2, Math.min(heard.length, lw.length));
+        if (hits >= 2 && score > bestScore) { bestScore = score; bestIdx = idx; }
+      });
+      return bestScore >= 0.45 ? { idx: bestIdx, score: bestScore } : null;
+    }
+
+    function toggleAiListenSync() {
+      const btn = document.getElementById('btnAiSync');
+      if (state.aiListening && state.aiRecognizer) {
+        try { state.aiRecognizer.stop(); } catch (e) {}
+        state.aiListening = false;
+        btn.classList.remove('listening');
+        btn.textContent = 'AI Listen Sync';
+        return;
+      }
+      if (!state.lyricsLines.length || state.idx < 0) {
+        showToast('Play a track with synced lyrics first');
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Mic AI Sync needs Chrome/Edge — use "Tap: Vocals Start" or hover any line → Sync here');
+        return;
+      }
+      try {
+        const rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = 'en-US';
+        state.aiRecognizer = rec;
+        state.aiListening = true;
+        btn.classList.add('listening');
+        btn.textContent = 'Listening… (Stop)';
+        showToast('AI listening to vocals — play on speakers to auto-sync!');
+        rec.onresult = e => {
+          const last = e.results[e.results.length - 1];
+          const text = last?.[0]?.transcript || '';
+          const hit = matchTranscriptToLyric(text);
+          if (hit) {
+            alignToLine(hit.idx);
+            try { rec.stop(); } catch (err) {}
+          }
+        };
+        rec.onerror = () => {
+          state.aiListening = false;
+          btn.classList.remove('listening');
+          btn.textContent = 'AI Listen Sync';
+          showToast('Mic unavailable — tap "Tap: Vocals Start" or hover any line → Sync here');
+        };
+        rec.onend = () => {
+          state.aiListening = false;
+          btn.classList.remove('listening');
+          btn.textContent = 'AI Listen Sync';
+        };
+        rec.start();
+        setTimeout(() => { if (state.aiListening) { try { rec.stop(); } catch (e) {} } }, 18000);
+      } catch (e) {
+        state.aiListening = false;
+        btn.classList.remove('listening');
+        btn.textContent = 'AI Listen Sync';
+        showToast('Could not start mic — use "Tap: Vocals Start" instead');
       }
     }
 
@@ -1506,6 +1679,19 @@
       document.getElementById('btnLyricsHudToggle').addEventListener('click', () => toggleLyricsHud());
       document.getElementById('btnLyricsPip').addEventListener('click', openPipLyrics);
       document.getElementById('btnLyricsCard').addEventListener('click', exportLyricCard);
+      document.getElementById('btnAiSync').addEventListener('click', toggleAiListenSync);
+      document.getElementById('btnTapFirstLine').addEventListener('click', () => alignToLine(0));
+      document.getElementById('btnLyrAlt').addEventListener('click', () => {
+        if (state.lyricCandidates.length < 2) return;
+        state.lyricCandIdx = (state.lyricCandIdx + 1) % state.lyricCandidates.length;
+        const ytDur = (state.ytReady && ytP?.getDuration) ? ytP.getDuration() : 0;
+        const s = songs[state.idx];
+        if (s) delete state.lyricOffsets[s.vid];
+        applySyncedCandidate(state.lyricCandidates[state.lyricCandIdx], ytDur);
+        updateSyncOffsetUI();
+        document.getElementById('btnLyrAlt').textContent = `Version ${state.lyricCandIdx + 1}/${state.lyricCandidates.length}`;
+        showToast(`Switched to LRCLIB version ${state.lyricCandIdx + 1} of ${state.lyricCandidates.length}`);
+      });
       document.getElementById('hudPipBtn').addEventListener('click', openPipLyrics);
       document.getElementById('hudCloseBtn').addEventListener('click', () => toggleLyricsHud(false));
       document.getElementById('hudAnimCycle').addEventListener('click', () => {

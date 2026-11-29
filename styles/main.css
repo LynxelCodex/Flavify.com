@@ -658,6 +658,19 @@
     }
     .lyric-line:hover { color: var(--t2); }
     .lyric-line.active { color: var(--t1); transform: scale(1.015); transform-origin: left; }
+    .lyric-row { display: flex; align-items: center; gap: 10px; }
+    .lyric-row .lyric-line { flex: 1; }
+    .lyr-align-btn {
+      opacity: 0; padding: 3px 9px; border-radius: 99px; font-size: 1.05rem; font-weight: 700;
+      background: rgba(255,255,255,0.08); border: 1px solid var(--border-strong);
+      color: var(--accent2); flex-shrink: 0; transition: opacity var(--tr), background var(--tr);
+    }
+    .lyric-row:hover .lyr-align-btn, .lyric-row:focus-within .lyr-align-btn { opacity: 1; }
+    .lyr-align-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-ai-listen.listening {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+      animation: pulseRing 1.4s ease-in-out infinite;
+    }
     .lyric-plain { font-size: 1.55rem; line-height: 1.85; color: var(--t2); white-space: pre-wrap; }
 
     /* Lyrics Studio Toolbar */
