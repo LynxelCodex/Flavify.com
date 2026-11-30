@@ -155,6 +155,52 @@ app.whenReady().then(async () => {
   createMainWindow();
 
   ipcMain.handle('flavify:toggle-overlay', () => toggleOverlay());
+
+  // Import public Spotify playlist -> auto-match YouTube video IDs (no API key needed!)
+  ipcMain.handle('flavify:import-spotify', async (_ev, rawUrl) => {
+    const m = String(rawUrl || '').match(/playlist[/:]([A-Za-z0-9]+)/i);
+    if (!m) return { error: 'Invalid Spotify playlist link' };
+    const plId = m[1];
+    const sendProg = (message, pct) => {
+      if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('flavify:spotify-progress', { message, pct });
+    };
+    try {
+      sendProg('Fetching Spotify playlist…', 10);
+      const spRes = await fetch(`https://open.spotify.com/embed/playlist/${plId}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36' }
+      });
+      if (!spRes.ok) return { error: 'Could not read Spotify playlist (make sure it is Public)' };
+      const html = await spRes.text();
+      const nextData = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+      if (!nextData) return { error: 'Spotify playlist format not found (check link is a public playlist)' };
+      const json = JSON.parse(nextData[1]);
+      const entity = json?.props?.pageProps?.state?.data?.entity;
+      const plName = entity?.name || 'Spotify Playlist';
+      const rawTracks = (entity?.trackList || []).slice(0, 35);
+      if (!rawTracks.length) return { error: 'Playlist has no visible tracks' };
+
+      const matched = [];
+      for (let i = 0; i < rawTracks.length; i++) {
+        const title = (rawTracks[i].title || '').trim();
+        const artist = (rawTracks[i].subtitle || '').replace(/\u00a0/g, ' ').trim();
+        if (!title) continue;
+        sendProg(`Matching ${i + 1}/${rawTracks.length}: ${title}…`, 15 + Math.round(((i + 1) / rawTracks.length) * 82));
+        try {
+          const q = encodeURIComponent(`${title} ${artist} official audio`);
+          const ytRes = await fetch(`https://www.youtube.com/results?search_query=${q}`, {
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36' }
+          });
+          const ytHtml = await ytRes.text();
+          const vidMatch = ytHtml.match(/"videoId":"([A-Za-z0-9_-]{11})"/);
+          if (vidMatch) matched.push({ title, artist: artist || 'Spotify', vid: vidMatch[1], genre: 'Spotify Import' });
+        } catch (e) {}
+      }
+      sendProg(`Done! Matched ${matched.length} tracks.`, 100);
+      return { name: plName, tracks: matched };
+    } catch (e) {
+      return { error: 'Import failed: ' + (e.message || 'network error') };
+    }
+  });
   ipcMain.on('flavify:lyric-frame', (_ev, payload) => {
     if (overlayWin && !overlayWin.isDestroyed() && overlayWin.isVisible()) {
       overlayWin.webContents.send('flavify:lyric-frame', payload);
