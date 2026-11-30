@@ -156,6 +156,39 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('flavify:toggle-overlay', () => toggleOverlay());
 
+  // Native zero-CORS YouTube search directly from Electron main process (no API key needed!)
+  ipcMain.handle('flavify:search-youtube', async (_ev, query) => {
+    const q = String(query || '').trim();
+    if (!q) return [];
+    try {
+      const r = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9' }
+      });
+      const html = await r.text();
+      const m = html.match(/var ytInitialData\s*=\s*(\{[\s\S]*?\});<\/script>/);
+      if (!m) return [];
+      const data = JSON.parse(m[1]);
+      const sections = data?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
+      const out = [];
+      const seen = new Set();
+      for (const sec of sections) {
+        const items = sec?.itemSectionRenderer?.contents || [];
+        for (const it of items) {
+          const v = it?.videoRenderer;
+          const vid = v?.videoId;
+          const title = v?.title?.runs?.map(x => x.text).join('') || '';
+          const artist = v?.ownerText?.runs?.[0]?.text || 'YouTube';
+          if (vid && title && !seen.has(vid)) {
+            seen.add(vid);
+            out.push({ vid, title: title.trim(), artist: artist.trim() });
+            if (out.length >= 16) return out;
+          }
+        }
+      }
+      return out;
+    } catch (e) { return []; }
+  });
+
   // Import public Spotify playlist -> auto-match YouTube video IDs (no API key needed!)
   ipcMain.handle('flavify:import-spotify', async (_ev, rawUrl) => {
     const m = String(rawUrl || '').match(/playlist[/:]([A-Za-z0-9]+)/i);
