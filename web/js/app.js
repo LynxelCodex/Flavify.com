@@ -10,6 +10,7 @@
       speed: 1,
       vizMode: store.get('flavify_viz', 'inline'),
       searchProxy: store.get('flavify_search_proxy', ''),
+      ytApiKey: store.get('flavify_yt_key', ''),
       radioSeed: null,
       profile: store.get('flavify_profile_v1', {
         name: 'Paul',
@@ -1338,9 +1339,12 @@
 
     // ── SEARCH (Local + YouTube Mirrors + Direct URL/ID Paste) ──
     const YT_MIRRORS = [
+      { host: 'https://pipedapi.kavin.rocks', kind: 'piped' },
+      { host: 'https://pipedapi.adminforge.de', kind: 'piped' },
       { host: 'https://pipedapi.ducks.party', kind: 'piped' },
       { host: 'https://api.piped.private.coffee', kind: 'piped' },
-      { host: 'https://invidious.f5.si', kind: 'invidious' }
+      { host: 'https://inv.nadeko.net', kind: 'invidious' },
+      { host: 'https://invidious.nerdvpn.de', kind: 'invidious' }
     ];
 
     function extractYTVideoId(str) {
@@ -1359,6 +1363,27 @@
     }
 
     async function searchYouTubeMirrors(q) {
+      // 1. PC Desktop (Electron): Direct native YouTube search with ZERO CORS and ZERO API key!
+      if (window.flavifyDesktop?.searchYouTube) {
+        try {
+          const items = await window.flavifyDesktop.searchYouTube(q);
+          if (Array.isArray(items) && items.length) {
+            return { items: items.map(it => ({ ...it, cover: ytThumb(it.vid), genre: 'YouTube' })), err: false };
+          }
+        } catch (e) {}
+      }
+      // 2. Optional YouTube Data API v3 Key (works reliably on GitHub Pages)
+      if (state.ytApiKey) {
+        try {
+          const d = await fetchJSON(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=16&q=${encodeURIComponent(q)}&key=${encodeURIComponent(state.ytApiKey)}`, 7000);
+          const items = (d.items || []).map(it => {
+            const id = it?.id?.videoId;
+            return id && it.snippet ? { title: it.snippet.title.trim(), artist: (it.snippet.channelTitle || 'YouTube').trim(), cover: ytThumb(id), vid: id, genre: 'YouTube' } : null;
+          }).filter(Boolean);
+          if (items.length) return { items, err: false };
+        } catch (e) {}
+      }
+      // 3. Optional Custom Cloudflare Worker Proxy
       if (state.searchProxy) {
         try {
           const sep = state.searchProxy.includes('?') ? '&' : '?';
@@ -1431,7 +1456,8 @@
     function renderSearchHistory() {
       const box = document.getElementById('searchHistory');
       box.innerHTML = '';
-      state.searchHistory.slice(0, 6).forEach(q => {
+      const cleanHist = state.searchHistory.filter(q => q && q.length >= 2 && !/^https?:\/\//i.test(q)).slice(0, 6);
+      cleanHist.forEach(q => {
         const b = document.createElement('button');
         b.className = 'pill';
         b.textContent = q;
@@ -1444,7 +1470,7 @@
       });
     }
 
-    async function runSearch(raw) {
+    async function runSearch(raw, saveHist = false) {
       const q = String(raw || '').trim();
       const grid = document.getElementById('searchGrid');
       const info = document.getElementById('searchInfo');
@@ -1460,8 +1486,10 @@
       const directId = extractYTVideoId(q);
       if (directId) { addFromYouTubeId(directId); return; }
 
-      state.searchHistory = [q, ...state.searchHistory.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
-      persist(); renderSearchHistory();
+      if (saveHist && q.length >= 2 && !/^https?:\/\//i.test(q)) {
+        state.searchHistory = [q, ...state.searchHistory.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+        persist(); renderSearchHistory();
+      }
 
       const token = ++searchToken;
       const qL = q.toLowerCase();
@@ -1486,9 +1514,10 @@
         res.items.filter(x => !existingVids.has(x.vid)).slice(0, 14).forEach(s => grid.appendChild(createTrackCard(s, -1, true)));
         info.innerHTML = `<span class="yt-badge">YouTube</span> Showing ${local.length} library + ${res.items.length} YouTube results`;
       } else {
-        info.textContent = local.length
-          ? `Found ${local.length} match${local.length !== 1 ? 'es' : ''} in your library (YouTube search mirrors busy — you can also paste any YouTube URL).`
-          : `No local matches for "${q}". Paste a YouTube link or video ID directly to stream it.`;
+        const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+        info.innerHTML = local.length
+          ? `Found ${local.length} match${local.length !== 1 ? 'es' : ''} in your library. Public YouTube mirrors are currently rate-limited on web — <a href="${ytSearchUrl}" target="_blank" rel="noopener" style="color:var(--accent2);text-decoration:underline">open YouTube search</a> and paste any link here, or add a YouTube API key in Settings.`
+          : `No local matches for "${esc(q)}". Public YouTube mirrors are currently blocked on web — <a href="${ytSearchUrl}" target="_blank" rel="noopener" style="color:var(--accent2);text-decoration:underline">find it on YouTube</a> and paste the link here, or use Flavify PC Desktop for built-in search.`;
       }
     }
 
@@ -2087,6 +2116,14 @@
       document.getElementById('npRadioBtn').addEventListener('click', () => { if (state.idx >= 0) { document.getElementById('npPanel').classList.remove('open'); startSongRadio(state.idx); } else showToast('Play a track first'); });
       document.getElementById('btnStopRadio').addEventListener('click', stopSongRadio);
 
+      const ytKeyInput = document.getElementById('ytKeyInput');
+      if (ytKeyInput) ytKeyInput.value = state.ytApiKey || '';
+      document.getElementById('saveYtKeyBtn').addEventListener('click', () => {
+        const val = (ytKeyInput.value || '').trim();
+        state.ytApiKey = val;
+        store.set('flavify_yt_key', val);
+        showToast(val ? 'YouTube API key saved!' : 'YouTube API key cleared');
+      });
       const proxyInput = document.getElementById('searchProxyInput');
       if (proxyInput) proxyInput.value = state.searchProxy || '';
       document.getElementById('saveProxyBtn').addEventListener('click', () => {
@@ -2425,7 +2462,7 @@ store.set('flavify_search_proxy', val);
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => runSearch(sIn.value), 320);
       });
-      sIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); runSearch(sIn.value); } });
+      sIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); runSearch(sIn.value, true); } });
       sClr.addEventListener('click', () => { sIn.value = ''; sClr.classList.remove('show'); runSearch(''); sIn.focus(); });
 
       // Keyboard shortcuts
