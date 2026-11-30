@@ -126,8 +126,8 @@
             else if (e.data === YT.PlayerState.PLAYING) { state.playing = true; updPlay(); startProg(); }
             else if (e.data === YT.PlayerState.PAUSED) { state.playing = false; updPlay(); stopProg(); }
           },
-          onError: (e) => {
-            showToast(`YouTube playback error (${e?.data || 'blocked'}) — skipping…`);
+          onError: () => {
+            showToast('Track unavailable on YouTube — skipping…');
             setTimeout(nextTrack, 1200);
           }
         }
@@ -1189,8 +1189,6 @@
         pDoc.documentElement.style.setProperty('--sz', Math.min(34, state.lyr3d.size || 24) + 'px');
         if (pNxt) pNxt.style.display = state.lyr3d.showNext === false ? 'none' : '';
       }
-
-      // 4. Stream to Electron Transparent PC Game Overlay
       if (window.flavifyDesktop && state.desktopOverlayOpen) {
         const acc = getComputedStyle(document.documentElement).getPropertyValue('--dyn-accent').trim() || '#e63946';
         const acc2 = getComputedStyle(document.documentElement).getPropertyValue('--dyn-accent2').trim() || '#ff6b6b';
@@ -1198,17 +1196,10 @@
           track: s ? `${s.title} — ${s.artist}` : 'Flavify',
           text: curLine ? curLine.text : '♪ …',
           nextText: nextLine ? nextLine.text : '',
-          prog,
-          anim: state.lyricsAnim,
-          font: state.lyricsFont,
-          tiltX: state.lyr3d.tiltX,
-          tiltY: state.lyr3d.tiltY,
-          tiltZ: state.lyr3d.tiltZ,
-          size: state.lyr3d.size,
-          depth3d: state.lyr3d.depth3d !== false,
-          showNext: state.lyr3d.showNext !== false,
-          accent: acc,
-          accent2: acc2
+          prog, anim: state.lyricsAnim, font: state.lyricsFont,
+          tiltX: state.lyr3d.tiltX, tiltY: state.lyr3d.tiltY, tiltZ: state.lyr3d.tiltZ,
+          size: state.lyr3d.size, depth3d: state.lyr3d.depth3d !== false, showNext: state.lyr3d.showNext !== false,
+          accent: acc, accent2: acc2
         });
       }
     }
@@ -1234,7 +1225,7 @@
         const isOpen = await window.flavifyDesktop.toggleOverlay();
         state.desktopOverlayOpen = !!isOpen;
         if (state.desktopOverlayOpen && state.idx >= 0 && state.lyricsTrackVid !== songs[state.idx]?.vid) loadLyricsForCurrent();
-        showToast(state.desktopOverlayOpen ? 'PC Game 3D Overlay ON (Ctrl+Shift+K to move, Ctrl+Shift+L to hide)' : 'PC Game Overlay hidden');
+        showToast(state.desktopOverlayOpen ? 'PC Game 3D Overlay ON (Ctrl+Shift+K move, Ctrl+Shift+L hide)' : 'PC Game Overlay hidden');
         return;
       }
       if (!('documentPictureInPicture' in window)) {
@@ -1460,6 +1451,12 @@
       grid.innerHTML = '';
       if (!q) { info.textContent = 'Type a song or artist, or paste any YouTube link / video ID to stream instantly.'; return; }
 
+      if (/open\.spotify\.com\/playlist\//i.test(q)) {
+        document.getElementById('spotifyUrlInput').value = q;
+        openModal('spotifyModal');
+        info.textContent = 'Spotify playlist link detected — click Import Playlist!';
+        return;
+      }
       const directId = extractYTVideoId(q);
       if (directId) { addFromYouTubeId(directId); return; }
 
@@ -1972,6 +1969,90 @@
         np.addEventListener('touchend', e => { if (e.changedTouches[0].clientY - ty > 95) np.classList.remove('open'); }, { passive: true });
       })();
 
+      // ── SPOTIFY PLAYLIST IMPORTER ──
+      document.getElementById('btnImportSpotify').addEventListener('click', () => {
+        document.getElementById('spotifyProgressWrap').style.display = 'none';
+        openModal('spotifyModal');
+        setTimeout(() => document.getElementById('spotifyUrlInput').focus(), 80);
+      });
+
+      function finishImportedPlaylist(plName, importedTracks) {
+        if (!importedTracks.length) {
+          showToast('No matching YouTube tracks found');
+          return;
+        }
+        const vids = [];
+        importedTracks.forEach(t => {
+          if (!t.vid) return;
+          let ex = songs.find(s => s.vid === t.vid);
+          if (!ex) {
+            songs.push({ title: t.title, artist: t.artist, genre: t.genre || 'Spotify Import', vid: t.vid, cover: ytThumb(t.vid) });
+          }
+          if (!vids.includes(t.vid)) vids.push(t.vid);
+        });
+        const id = 'pl-' + Date.now();
+        state.playlists.push({ id, name: plName || 'Spotify Playlist', vids });
+        persist(); renderHome(); renderSidebarPlaylists(); renderLibraryView();
+        closeModal('spotifyModal');
+        openPlaylist(id);
+        showToast(`Imported "${plName}" (${vids.length} songs) — lyrics load automatically on play!`);
+      }
+
+      document.getElementById('btnRunSpotifyImport').addEventListener('click', async () => {
+        const url = (document.getElementById('spotifyUrlInput').value || '').trim();
+        const manual = (document.getElementById('manualTrackLines').value || '').trim();
+        const progWrap = document.getElementById('spotifyProgressWrap');
+        const progTxt = document.getElementById('spotifyProgressText');
+        const progBar = document.getElementById('spotifyProgressBar');
+        const btn = document.getElementById('btnRunSpotifyImport');
+
+        // Path A: PC Desktop (Electron) direct Spotify playlist URL import (no CORS, no API key!)
+        if (url && window.flavifyDesktop?.importSpotifyPlaylist) {
+          btn.disabled = true;
+          progWrap.style.display = 'block';
+          progTxt.textContent = 'Reading Spotify playlist…';
+          progBar.style.width = '10%';
+          try {
+            const res = await window.flavifyDesktop.importSpotifyPlaylist(url);
+            if (res?.error) { showToast(res.error); }
+            else { finishImportedPlaylist(res.name, res.tracks || []); }
+          } catch (e) { showToast('Spotify import failed — make sure the playlist is Public'); }
+          btn.disabled = false;
+          progWrap.style.display = 'none';
+          return;
+        }
+
+        // Path B: Manual track list (Title - Artist) for Web preview
+        if (manual) {
+          const lines = manual.split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 25);
+          const plName = (document.getElementById('manualPlName').value || '').trim() || 'Imported Mix';
+          btn.disabled = true;
+          progWrap.style.display = 'block';
+          const found = [];
+          for (let i = 0; i < lines.length; i++) {
+            const parts = lines[i].split(/\s+[-–—]\s+/);
+            const title = parts[0] || lines[i];
+            const artist = parts[1] || '';
+            progTxt.textContent = `Matching ${i + 1}/${lines.length}: ${title}…`;
+            progBar.style.width = Math.round(((i + 1) / lines.length) * 100) + '%';
+            const local = songs.find(s => s.title.toLowerCase() === title.toLowerCase());
+            if (local) { found.push(local); continue; }
+            const res = await searchYouTubeMirrors(`${title} ${artist} audio`);
+            if (res.items?.[0]) found.push({ title, artist: artist || res.items[0].artist, vid: res.items[0].vid, genre: 'Spotify Import' });
+          }
+          btn.disabled = false;
+          progWrap.style.display = 'none';
+          finishImportedPlaylist(plName, found);
+          return;
+        }
+
+        if (url) {
+          showToast('Direct Spotify URL import runs in Flavify PC Desktop (no CORS). On Web, paste tracks below!');
+        } else {
+          showToast('Paste a Spotify playlist URL or song list first');
+        }
+      });
+
       document.getElementById('btnExportLib').addEventListener('click', () => {
         const data = JSON.stringify({ songs, liked: [...state.liked], playlists: state.playlists }, null, 2);
         const blob = new Blob([data], { type: 'application/json' });
@@ -2379,12 +2460,6 @@ store.set('flavify_search_proxy', val);
       });
     });
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
-
 if (window.flavifyDesktop) {
   window.flavifyDesktop.onControl(action => {
     if (action === 'playpause') playPause();
@@ -2396,5 +2471,11 @@ if (window.flavifyDesktop) {
     } else if (action === 'overlay-closed') {
       state.desktopOverlayOpen = false;
     }
+  });
+  window.flavifyDesktop.onSpotifyProgress(p => {
+    const t = document.getElementById('spotifyProgressText');
+    const b = document.getElementById('spotifyProgressBar');
+    if (t && p?.message) t.textContent = p.message;
+    if (b && typeof p?.pct === 'number') b.style.width = p.pct + '%';
   });
 }
