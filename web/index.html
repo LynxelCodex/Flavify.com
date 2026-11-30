@@ -6,6 +6,7 @@
   <title>Flavify — Your Music, Your Vibe</title>
   <meta name="description" content="Your Music, Your Vibe — Filipino OPM music streaming experience" />
   <meta name="theme-color" content="#e63946" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Flavify" />
@@ -569,6 +570,11 @@
         <div style="display:flex;gap:8px;margin-bottom:8px">
           <input type="url" id="searchProxyInput" class="text-input" placeholder="https://your-worker.workers.dev/search" style="font-size:1.25rem;padding:8px 12px" />
           <button class="btn-primary" id="saveProxyBtn" style="padding:8px 14px;font-size:1.2rem;flex-shrink:0">Save</button>
+        </div>
+        <label class="field-label" for="ytKeyInput" style="margin-top:8px">Or YouTube Data API v3 Key (For Web Hosting)</label>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input type="password" id="ytKeyInput" class="text-input" placeholder="AIzaSy…" style="font-size:1.25rem;padding:8px 12px" />
+          <button class="btn-ghost" id="saveYtKeyBtn" style="padding:8px 14px;font-size:1.2rem;flex-shrink:0">Save Key</button>
         </div>
       </div>
 
