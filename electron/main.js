@@ -1,9 +1,56 @@
+const http = require('http');
+const fs = require('fs');
 const path = require('path');
-const { app, BrowserWindow, ipcMain, globalShortcut, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, globalShortcut, screen, session } = require('electron');
+
+// Allow YouTube audio playback immediately without extra gesture blocks
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let mainWin = null;
 let overlayWin = null;
 let clickThrough = true;
+let localServer = null;
+let localOrigin = '';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp'
+};
+
+function startLocalWebServer() {
+  return new Promise((resolve, reject) => {
+    const webRoot = path.join(__dirname, '..', 'web');
+    localServer = http.createServer((req, res) => {
+      const urlPath = (req.url || '/').split('?')[0];
+      let rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+      const filePath = path.normalize(path.join(webRoot, rel));
+      if (!filePath.startsWith(webRoot)) {
+        res.writeHead(403); res.end('Forbidden'); return;
+      }
+      fs.readFile(filePath, (err, data) => {
+        if (err) {
+          res.writeHead(404); res.end('Not Found'); return;
+        }
+        const ext = path.extname(filePath).toLowerCase();
+        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+        res.end(data);
+      });
+    });
+    localServer.listen(0, '127.0.0.1', () => {
+      const port = localServer.address().port;
+      localOrigin = `http://127.0.0.1:${port}`;
+      resolve(localOrigin);
+    });
+    localServer.on('error', reject);
+  });
+}
 
 function createMainWindow() {
   mainWin = new BrowserWindow({
@@ -17,12 +64,14 @@ function createMainWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      webSecurity: true
     }
   });
 
   mainWin.setMenuBarVisibility(false);
-  mainWin.loadFile(path.join(__dirname, '..', 'web', 'index.html'));
+  // Load via http://127.0.0.1:<port> so YouTube IFrame API accepts the origin & Referer (fixes Error 153)
+  mainWin.loadURL(`${localOrigin}/index.html`);
   mainWin.on('closed', () => {
     if (overlayWin && !overlayWin.isDestroyed()) overlayWin.close();
     mainWin = null;
@@ -58,7 +107,6 @@ function createOverlayWindow() {
     }
   });
 
-  // Keep above Borderless Windowed PC games
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
   overlayWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   overlayWin.setIgnoreMouseEvents(true, { forward: true });
@@ -92,7 +140,18 @@ function toggleClickThrough() {
   overlayWin.webContents.send('flavify:drag-mode', !clickThrough);
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await startLocalWebServer();
+
+  // Ensure YouTube always receives a valid HTTP Referer header from our local server
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['*://*.youtube.com/*', '*://*.youtube-nocookie.com/*', '*://*.googlevideo.com/*'] },
+    (details, callback) => {
+      details.requestHeaders['Referer'] = `${localOrigin}/`;
+      callback({ requestHeaders: details.requestHeaders });
+    }
+  );
+
   createMainWindow();
 
   ipcMain.handle('flavify:toggle-overlay', () => toggleOverlay());
@@ -102,7 +161,6 @@ app.whenReady().then(() => {
     }
   });
 
-  // Global in-game hotkeys (work while gaming)
   globalShortcut.register('CommandOrControl+Shift+L', () => toggleOverlay());
   globalShortcut.register('CommandOrControl+Shift+K', () => toggleClickThrough());
   globalShortcut.register('CommandOrControl+Shift+Space', () => {
@@ -116,7 +174,10 @@ app.whenReady().then(() => {
   });
 });
 
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  if (localServer) { try { localServer.close(); } catch (e) {} }
+});
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
