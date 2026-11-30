@@ -221,6 +221,7 @@
           <h2 class="sect-title">Your Library</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn-primary" id="libNewPlaylistBtn" style="padding:8px 16px;font-size:1.25rem">+ New Playlist</button>
+            <button class="btn-ghost" id="btnImportSpotify" style="padding:8px 14px;font-size:1.2rem;border-color:rgba(29,185,84,0.45);color:#4ade80">Import Spotify</button>
             <button class="btn-ghost" id="btnExportLib" style="padding:8px 14px;font-size:1.2rem">Export JSON</button><button class="btn-ghost" id="btnImportLib" style="padding:8px 14px;font-size:1.2rem">Import JSON</button><button class="btn-ghost" id="btnCloudSync" style="padding:8px 14px;font-size:1.2rem">Cloud Sync</button><input type="file" id="importLibInput" accept="application/json" style="display:none" />
           </div>
         </div>
@@ -861,6 +862,36 @@
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
         <button class="btn-ghost" id="btnPreview3dHud">Toggle Overlay</button>
         <button class="btn-primary" data-close="lyrics3dModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORT SPOTIFY PLAYLIST MODAL -->
+  <div class="modal-overlay" id="spotifyModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title" style="color:#4ade80">Import Spotify Playlist</h3>
+          <div style="font-size:1.2rem;color:var(--t2)">Matches songs on YouTube & loads synced lyrics automatically</div>
+        </div>
+        <button class="modal-close" data-close="spotifyModal">✕</button>
+      </div>
+      <label class="field-label" for="spotifyUrlInput">Public Spotify Playlist Link</label>
+      <input type="url" id="spotifyUrlInput" class="text-input" placeholder="https://open.spotify.com/playlist/..." style="margin-bottom:10px;font-size:1.3rem" />
+      <div id="spotifyProgressWrap" style="display:none;margin:10px 0">
+        <div id="spotifyProgressText" style="font-size:1.2rem;color:var(--accent2);margin-bottom:6px">Fetching playlist…</div>
+        <div style="height:6px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden">
+          <div id="spotifyProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#1db954,#4ade80);transition:width 0.2s ease"></div>
+        </div>
+      </div>
+      <details style="margin:10px 0 14px">
+        <summary style="font-size:1.2rem;color:var(--t2);cursor:pointer;font-weight:600">Web fallback: Paste song list manually (Title - Artist)</summary>
+        <input type="text" id="manualPlName" class="text-input" placeholder="Playlist name (e.g. My Spotify Mix)" style="margin:8px 0 6px;font-size:1.25rem;padding:8px 12px" />
+        <textarea id="manualTrackLines" class="text-input" rows="4" placeholder="Sining - Dionela&#10;Dilaw - Maki&#10;Tingin - Cup of Joe" style="font-size:1.2rem;resize:vertical"></textarea>
+      </details>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="btn-ghost" data-close="spotifyModal">Cancel</button>
+        <button class="btn-primary" id="btnRunSpotifyImport" style="background:linear-gradient(135deg,#1db954,#16a34a)">Import Playlist</button>
       </div>
     </div>
   </div>
