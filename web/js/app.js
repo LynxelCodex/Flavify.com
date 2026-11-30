@@ -110,7 +110,7 @@
     window.onYouTubeIframeAPIReady = function () {
       ytP = new YT.Player('yt-player', {
         height: '100%', width: '100%',
-        playerVars: { autoplay: 0, controls: 1, enablejsapi: 1, modestbranding: 1, rel: 0, fs: 1 },
+        playerVars: { autoplay: 0, controls: 1, enablejsapi: 1, modestbranding: 1, rel: 0, fs: 1, origin: window.location.origin },
         events: {
           onReady: () => {
             state.ytReady = true;
@@ -126,8 +126,8 @@
             else if (e.data === YT.PlayerState.PLAYING) { state.playing = true; updPlay(); startProg(); }
             else if (e.data === YT.PlayerState.PAUSED) { state.playing = false; updPlay(); stopProg(); }
           },
-          onError: () => {
-            showToast('Track unavailable on YouTube — skipping…');
+          onError: (e) => {
+            showToast(`YouTube playback error (${e?.data || 'blocked'}) — skipping…`);
             setTimeout(nextTrack, 1200);
           }
         }
